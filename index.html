@@ -251,7 +251,7 @@
       The screen stays on during a round. Set the volume with the iPhone buttons. No internet needed.
     </p>
 
-    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.8</span></div>
+    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.9</span></div>
   </div>
   <div id="updateNote" class="update-note hidden" data-i18n="updating">Loading new version …</div>
 
@@ -319,13 +319,13 @@
     indoor:  { name: 'Indoor 18 m',  kind: 'qual', arrows: 3, shoot: 120, prep: 10, warn: 30, soArrows: 1, soShoot: 40 },
     outdoor: { name: 'Outdoor',    kind: 'qual', arrows: 6, shoot: 240, prep: 10, warn: 30, soArrows: 1, soShoot: 40 },
     // perTurn = Pfeile pro Durchgang beim abwechselnden Schießen
-    team:    { name: 'Team (3)',  kind: 'team', members: 3, arrows: 6, perTurn: 3, shoot: 120, prep: 10, warn: 30, soArrows: 3, soShoot: 60 },
-    mixed:   { name: 'Mixed (2)', kind: 'team', members: 2, arrows: 4, perTurn: 2, shoot: 80,  prep: 10, warn: 30, soArrows: 2, soShoot: 40 },
+    team:    { name: 'Team (3)',  kind: 'team', members: 3, arrows: 6, perTurn: 3, shoot: 120, prep: 0, warn: 30, soArrows: 3, soShoot: 60 },
+    mixed:   { name: 'Mixed (2)', kind: 'team', members: 2, arrows: 4, perTurn: 2, shoot: 80,  prep: 0, warn: 30, soArrows: 2, soShoot: 40 },
   };
   const DEFAULTS = { preset: 'indoor', mode: 'sim' };
   const STORE_KEY = 'bogen-timer-settings-v3';
-  const APP_VERSION = 15;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
-  const APP_LABEL = 'alpha v1.8';
+  const APP_VERSION = 16;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
+  const APP_LABEL = 'alpha v1.9';
 
   let S = Object.assign({}, DEFAULTS);
   try { Object.assign(S, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) {}
@@ -451,8 +451,8 @@
       [T('r_arrows'), isTeam ? `${p.arrows} ${T('r_per')}` : p.arrows],
       [alt ? T('r_timeTeam') : T('r_time'), fmtSec(p.shoot)],
       ...(alt ? [[T('r_switch'), T('arrows', p.perTurn)]] : []),
-      [T('r_prep'), fmtSec(p.prep)],
-      [T('r_yellow'), T('r_left', fmtSec(p.warn))],
+      ...(p.prep > 0 ? [[T('r_prep'), fmtSec(p.prep)]] : []),
+      ...(alt ? [] : [[T('r_yellow'), T('r_left', fmtSec(p.warn))]]),   // WA 11.3.1: kein Gelb im Finale (abwechselnd)
       [T('r_so'), T('arrowsIn', p.soArrows, fmtSec(p.soShoot)) + (alt ? T('perTeam') : '')],
     ];
     $('rules').innerHTML = rows.map(([t, v]) => `<div class="row"><div class="t">${t}</div><div class="v">${v}</div></div>`).join('');
@@ -594,7 +594,7 @@
     unlockAudio();
     keepAwake();
     const cfg = config();
-    if (shootoff) { cfg.so = true; cfg.arrows = cfg.soArrows; cfg.shoot = cfg.soShoot; cfg.perTurn = cfg.soArrows; }
+    if (shootoff) { cfg.so = true; cfg.arrows = cfg.soArrows; cfg.shoot = cfg.soShoot; cfg.perTurn = cfg.alt ? 1 : cfg.soArrows; }
     R = { cfg, phase: null, phaseEnd: null, remaining: 0, paused: false, alt: null };
     if (R.cfg.alt) {
       const turns = R.cfg.arrows / R.cfg.perTurn;
@@ -642,6 +642,7 @@
   }
 
   function beginWalkup() {
+    if (R.cfg.prep <= 0) { startShoot(); return; }   // Team-Matches: direkt 1 Signal und los
     horn(2);
     setPhase('walkup', R.cfg.prep);
   }
@@ -698,7 +699,7 @@
     switch (R.phase) {
       case 'ready':
         phaseLabel = T('getReady');
-        phaseSub = T('getReadySub');
+        phaseSub = T('getReadySub') + (c.alt ? ' · ' + T('aStarts') : '');
         break;
       case 'walkup':
         phaseLabel = T('walk');
@@ -729,7 +730,7 @@
         const active = a.turn === team;
         const ms = active ? remMs : a.clocks[team];
         el.classList.toggle('on', active);
-        el.classList.toggle('warn', active && c.warn > 0 && ms <= c.warn * 1000);
+        el.classList.toggle('warn', false);   // WA 11.3.1: kein Gelb beim abwechselnden Schießen
         el.classList.toggle('out', !active && a.turnsLeft[team] === 0);
         el.querySelector('.num').textContent = Math.ceil(ms / 1000);
         el.querySelector('.info').textContent = active ? (R.paused ? T('paused') : T('shooting')) : (a.turnsLeft[team] === 0 ? T('done') : T('waiting'));
