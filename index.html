@@ -251,7 +251,7 @@
       The screen stays on during a round. Set the volume with the iPhone buttons. No internet needed.
     </p>
 
-    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.10</span></div>
+    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.11</span></div>
   </div>
   <div id="updateNote" class="update-note hidden" data-i18n="updating">Loading new version …</div>
 
@@ -319,13 +319,13 @@
     indoor:  { name: 'Indoor 18 m',  kind: 'qual', arrows: 3, shoot: 120, prep: 10, warn: 30, soArrows: 1, soShoot: 40 },
     outdoor: { name: 'Outdoor',    kind: 'qual', arrows: 6, shoot: 240, prep: 10, warn: 30, soArrows: 1, soShoot: 40 },
     // perTurn = Pfeile pro Durchgang beim abwechselnden Schießen
-    team:    { name: 'Team (3)',  kind: 'team', members: 3, arrows: 6, perTurn: 3, shoot: 120, prep: 10, warn: 30, soArrows: 3, soShoot: 60 },
-    mixed:   { name: 'Mixed (2)', kind: 'team', members: 2, arrows: 4, perTurn: 2, shoot: 80,  prep: 10, warn: 30, soArrows: 2, soShoot: 40 },
+    team:    { name: 'Team (3)',  kind: 'team', members: 3, arrows: 6, perTurn: 3, shoot: 120, prep: 0, warn: 30, soArrows: 3, soShoot: 60 },
+    mixed:   { name: 'Mixed (2)', kind: 'team', members: 2, arrows: 4, perTurn: 2, shoot: 80,  prep: 0, warn: 30, soArrows: 2, soShoot: 40 },
   };
   const DEFAULTS = { preset: 'indoor', mode: 'sim' };
   const STORE_KEY = 'bogen-timer-settings-v3';
-  const APP_VERSION = 17;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
-  const APP_LABEL = 'alpha v1.10';
+  const APP_VERSION = 18;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
+  const APP_LABEL = 'alpha v1.11';
 
   let S = Object.assign({}, DEFAULTS);
   try { Object.assign(S, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) {}
@@ -362,7 +362,7 @@
       hintAlt: (n, t) => `Like in finals: Team A shoots ${n} arrows, then Team B. Each team has its own ${t} clock, which only runs while that team is shooting. Put the phone at the 1 m line: the last archer of a team taps the screen on the way back.`,
       hintSim: 'Both teams shoot at the same time.',
       getReady: 'Get ready', getReadySub: 'Put the phone down and grab your bow',
-      walk: 'Walk to the line', walkTeam: 'Behind the 1 m line', aStarts: 'Team A starts', shoot: (n) => `Shoot ${n} ${pl(n, 'arrow', 'arrows')}`, collect: 'Collect arrows',
+      walk: 'Walk to the line', aStarts: 'Team A starts', shoot: (n) => `Shoot ${n} ${pl(n, 'arrow', 'arrows')}`, collect: 'Collect arrows',
       shooting: 'shooting', done: 'done', waiting: 'waiting',
       pause: 'Pause', resume: 'Resume', startNow: 'Start now', allDone: 'All done', stop: 'Stop', back: 'Back',
       shareApp: 'Share app', shareTitle: 'Share the app', shareText: 'Let a friend scan the code, or send the link.', sendLink: 'Send link',
@@ -389,7 +389,7 @@
       hintAlt: (n, t) => `Wie im Finale: Team A schießt ${n} Pfeile, dann Team B. Jedes Team hat eine eigene Uhr mit ${t}, die nur läuft, solange es selbst schießt. Leg das Handy an die 1-Meter-Linie: Wer als Letzter seines Teams zurückkommt, tippt auf den Bildschirm.`,
       hintSim: 'Beide Teams schießen gleichzeitig.',
       getReady: 'Mach dich bereit', getReadySub: 'Handy ablegen, Bogen nehmen',
-      walk: 'Zur Schießlinie', walkTeam: 'Hinter die 1-m-Linie', aStarts: 'Team A beginnt', shoot: (n) => `${n} ${pl(n, 'Pfeil', 'Pfeile')} schießen`, collect: 'Pfeile holen',
+      walk: 'Zur Schießlinie', aStarts: 'Team A beginnt', shoot: (n) => `${n} ${pl(n, 'Pfeil', 'Pfeile')} schießen`, collect: 'Pfeile holen',
       shooting: 'schießt', done: 'fertig', waiting: 'wartet',
       pause: 'Pause', resume: 'Weiter', startNow: 'Sofort los', allDone: 'Alle fertig', stop: 'Abbrechen', back: 'Zurück',
       shareApp: 'App teilen', shareTitle: 'App teilen', shareText: 'Lass einen Freund den Code scannen oder schick ihm den Link.', sendLink: 'Link senden',
@@ -416,7 +416,7 @@
       hintAlt: (n, t) => `Comme en finale : l’équipe A tire ${n} flèches, puis l’équipe B. Chaque équipe a son propre chrono de ${t}, qui ne tourne que pendant qu’elle tire. Posez le téléphone à la ligne de 1 m : le dernier archer de l’équipe touche l’écran en revenant.`,
       hintSim: 'Les deux équipes tirent en même temps.',
       getReady: 'Préparez-vous', getReadySub: 'Posez le téléphone et prenez votre arc',
-      walk: 'Avancez sur la ligne', walkTeam: 'Derrière la ligne de 1 m', aStarts: 'L’équipe A commence', shoot: (n) => `Tirez ${n} ${pl(n, 'flèche', 'flèches')}`, collect: 'Retrait des flèches',
+      walk: 'Avancez sur la ligne', aStarts: 'L’équipe A commence', shoot: (n) => `Tirez ${n} ${pl(n, 'flèche', 'flèches')}`, collect: 'Retrait des flèches',
       shooting: 'tire', done: 'terminé', waiting: 'attend',
       pause: 'Pause', resume: 'Reprendre', startNow: 'Commencer', allDone: 'Tir terminé', stop: 'Arrêter', back: 'Retour',
       shareApp: 'Partager l’app', shareTitle: 'Partager l’app', shareText: 'Fais scanner le code à un ami ou envoie-lui le lien.', sendLink: 'Envoyer le lien',
@@ -588,7 +588,7 @@
   let R = null;
   const now = () => Date.now();
   const other = (t) => t === 'A' ? 'B' : 'A';
-  const READY_SECS = 5;
+  const READY_SECS = 15;   // Zeit zum Handy ablegen und Bogen nehmen
 
   function startRun(shootoff) {
     unlockAudio();
@@ -702,7 +702,7 @@
         phaseSub = T('getReadySub') + (c.alt ? ' · ' + T('aStarts') : '');
         break;
       case 'walkup':
-        phaseLabel = c.kind === 'team' ? T('walkTeam') : T('walk');
+        phaseLabel = T('walk');
         if (c.alt) phaseSub = T('aStarts');
         break;
       case 'shoot':
