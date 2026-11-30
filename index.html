@@ -251,7 +251,7 @@
       The screen stays on during a round. Set the volume with the iPhone buttons. No internet needed.
     </p>
 
-    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.7</span></div>
+    <div class="footer"><img src="img/club-logo.png" alt=""><span>Arrowclub Dudelange · <span data-i18n="since">since 1957</span></span><span class="ver" id="versionLabel">alpha v1.8</span></div>
   </div>
   <div id="updateNote" class="update-note hidden" data-i18n="updating">Loading new version …</div>
 
@@ -324,8 +324,8 @@
   };
   const DEFAULTS = { preset: 'indoor', mode: 'sim' };
   const STORE_KEY = 'bogen-timer-settings-v3';
-  const APP_VERSION = 14;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
-  const APP_LABEL = 'alpha v1.7';
+  const APP_VERSION = 15;   // Build-Nummer: bei jeder Änderung +1 (auch version.json + sw.js)
+  const APP_LABEL = 'alpha v1.8';
 
   let S = Object.assign({}, DEFAULTS);
   try { Object.assign(S, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) {}
@@ -471,20 +471,40 @@
   // Signalhorn (wird live erzeugt – keine Audiodateien, läuft offline)
   // ------------------------------------------------------------------
   let ctx = null, master = null;
+  // iOS unterbricht die Tonausgabe z. B. bei Standby oder Anrufen und lässt sie danach oft
+  // "hängen" (state 'interrupted'/'suspended'). Dann hilft nur: neue Tonausgabe aufbauen –
+  // und das klappt nur während eines Tipps. Deshalb wird bei jedem Tipp geprüft.
+  function buildAudio() {
+    try { if (ctx) ctx.close(); } catch (e) {}
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(comp); comp.connect(ctx.destination);
+    // unhörbarer Dauerton hält die Tonausgabe wach (sonst schläft sie zwischen den Signalen ein)
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 440; g.gain.value = 0.00001;
+    o.connect(g); g.connect(ctx.destination); o.start();
+  }
+
   function unlockAudio() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // ignoriert Lautlos-Schalter (iOS 17+)
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      ctx = new AC();
-      const comp = ctx.createDynamicsCompressor();
-      master = ctx.createGain();
-      master.gain.value = 0.9;
-      master.connect(comp); comp.connect(ctx.destination);
-    }
-    if (ctx.state !== 'running') ctx.resume();
+    if (!ctx || ctx.state === 'closed' || ctx.state === 'interrupted' || (ctx.state === 'suspended' && audioRanOnce)) buildAudio();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    ctx.onstatechange = () => { if (ctx.state === 'running') audioRanOnce = true; };
+    if (ctx.state === 'running') audioRanOnce = true;
     const o = ctx.createOscillator(), g = ctx.createGain();
     g.gain.value = 0; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.05);
   }
+  let audioRanOnce = false;
+
+  // Jeder Tipp während einer Runde repariert die Tonausgabe und die Bildschirmsperre, falls nötig
+  document.addEventListener('pointerdown', () => {
+    if (!R) return;
+    if (!ctx || ctx.state !== 'running') unlockAudio();
+    keepAwake();
+  }, true);
 
   function blast(t, dur) {
     const out = ctx.createGain();
@@ -505,7 +525,7 @@
 
   function horn(count) {
     if (!ctx) return;
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const dur = 0.75, gap = 0.45;
     let t = ctx.currentTime + 0.05;
     for (let i = 0; i < count; i++) { blast(t, dur); t += dur + gap; }
@@ -526,11 +546,39 @@
   // ------------------------------------------------------------------
   // Bildschirm anlassen
   // ------------------------------------------------------------------
-  let wakeLock = null;
+  // Bleibt an, solange der Timer-Bildschirm offen ist (auch beim Pfeile holen), bis "Zurück".
+  let wakeLock = null, awakeWanted = false, awakeVideo = null;
   async function keepAwake() {
-    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+    awakeWanted = true;
+    let ok = false;
+    try {
+      if ('wakeLock' in navigator) {
+        if (!wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+        ok = true;
+      }
+    } catch (e) {}
+    // Ersatz, falls das iPhone keine Bildschirmsperre-Funktion hat: stummes Mini-Video in Endlosschleife
+    if (!ok) {
+      if (!awakeVideo) {
+        awakeVideo = document.createElement('video');
+        awakeVideo.src = 'img/keepawake.mp4';
+        awakeVideo.muted = true; awakeVideo.loop = true;
+        awakeVideo.setAttribute('playsinline', ''); awakeVideo.setAttribute('muted', '');
+        awakeVideo.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0';
+        document.body.appendChild(awakeVideo);
+      }
+      awakeVideo.play().catch(() => {});
+    }
   }
-  function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  function releaseAwake() {
+    awakeWanted = false;
+    try { wakeLock && wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+    if (awakeVideo) awakeVideo.pause();
+  }
 
   // ------------------------------------------------------------------
   // Ablauf einer Runde
@@ -590,7 +638,6 @@
 
   function endShoot() {
     horn(3);
-    releaseAwake();
     setPhase('collect', null);
   }
 
@@ -739,7 +786,7 @@
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && R) { if (R.phase !== 'collect') keepAwake(); if (ctx && ctx.state !== 'running') ctx.resume(); render(); }
+    if (document.visibilityState === 'visible' && R) { keepAwake(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); render(); }
   });
 
   document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('click', () => { S.lang = b.dataset.v; save(); applyLang(); renderSetup(); renderInstall(); }));
